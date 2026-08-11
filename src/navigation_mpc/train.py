@@ -22,6 +22,7 @@ def train_model(
     learning_rate: float = 1e-3,
     hidden_size: int = 64,
     seed: int = 0,
+    model: PolicyValueNet | None = None,
 ) -> tuple[PolicyValueNet, list[float]]:
     torch.manual_seed(seed)
 
@@ -47,7 +48,9 @@ def train_model(
         generator=generator,
     )
 
-    model = PolicyValueNet(hidden_size=hidden_size)
+    #model = PolicyValueNet(hidden_size=hidden_size)
+    if model is None:
+        model = PolicyValueNet(hidden_size=hidden_size)
     optimizer = torch.optim.Adam(
         model.parameters(),
         lr=learning_rate,

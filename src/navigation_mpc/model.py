@@ -22,6 +22,8 @@ class PolicyValueNet(nn.Module):
     def __init__(self, hidden_size: int = 64) -> None:
         super().__init__()
 
+        self.hidden_size = hidden_size
+        
         self.trunk = nn.Sequential(
             nn.Linear(9, hidden_size),
             nn.ReLU(),
