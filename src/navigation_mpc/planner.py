@@ -4,6 +4,7 @@ import numpy as np
 from numpy.random import Generator
 
 from navigation_mpc.connect3 import (
+    WINNING_LINES,
     GameState,
     is_terminal,
     legal_actions,
@@ -44,6 +45,52 @@ def zero_value(state: GameState) -> float:
 
     del state
     return 0.0
+
+def heuristic_value_for_player(
+    player: int,
+):
+    """创建一个始终从 root player 视角评价棋盘的 value function."""
+
+    if player not in (-1, 1):
+        raise ValueError("player must be -1 or 1")
+
+    def value(state: GameState) -> float:
+        # 终局结果由 reward 负责，避免 value 重复计算胜负奖励。
+        if is_terminal(state):
+            return 0.0
+
+        score = 0.0
+
+        for line in WINNING_LINES:
+            cells = [state.board[index] for index in line]
+
+            own_count = cells.count(player)
+            opponent_count = cells.count(-player)
+
+            # 双方棋子同时存在时，这条线已经不可能连三。
+            if own_count > 0 and opponent_count > 0:
+                continue
+
+            if own_count == 2:
+                score += 0.35
+            elif own_count == 1:
+                score += 0.05
+
+            if opponent_count == 2:
+                score -= 0.45
+            elif opponent_count == 1:
+                score -= 0.05
+
+        # 中心格通常参与更多获胜线路。
+        if state.board[4] == player:
+            score += 0.05
+        elif state.board[4] == -player:
+            score -= 0.05
+
+        # 非终局 value 不应超过真正胜负奖励 ±1。
+        return float(np.clip(score, -0.9, 0.9))
+
+    return value
 
 
 def reward_for_player(
@@ -92,7 +139,7 @@ def plan_action(
         sample_action=sample_random_legal_action,
         transition=transition_model,
         reward=reward_for_player(state.player),
-        value=zero_value,
+        value=heuristic_value_for_player(state.player),
         horizon=effective_horizon,
         num_particles=num_particles,
         temperature=temperature,
